@@ -1,13 +1,11 @@
+# Сборка общей ER-диаграммы: таблицы по сетке, связи ортогональными линиями
+import os
+os.environ.setdefault('SPEC', 'spec_compact.json')
 from render import Diagram
-from layouts import DIAGRAMS, GROUPS
-from render import overview
-import sys
-only = sys.argv[1:] 
-for name, title, grid, refs in DIAGRAMS:
-    if only and name not in only: continue
-    for lang in ('en', 'ru'):
-        size = Diagram(grid, lang, refs).draw(f'{name}-{lang}.png')
-        print(name, lang, size)
-if not only or 'overview' in only:
-    for lang in ('en', 'ru'):
-        print('overview', lang, overview(f'00-overview-{lang}.png', lang, GROUPS))
+N = None
+GRID = [['players', 'teams', 'promo_codes', 'carts'],
+        ['variants', 'products', 'drops', 'users'],
+        ['order_items', 'resale_listings', 'favorites', 'orders'],
+        [N, N, 'reviews', N]]
+for lang in ('en', 'ru'):
+    print(lang, Diagram(GRID, lang, font=20, gap=190).draw(f'../er-{lang}.png'))

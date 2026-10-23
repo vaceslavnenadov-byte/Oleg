@@ -2,7 +2,7 @@
 import json, sys
 from PIL import Image, ImageDraw, ImageFont
 
-SPEC = json.load(open('spec.json'))
+SPEC = json.load(open(__import__('os').environ.get('SPEC', 'spec.json')))
 ENT = {e['key']: e for e in SPEC['entities']}
 F = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 FB = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
@@ -79,7 +79,7 @@ class Diagram:
     # ---------- Маршрутизация ----------
     def lane(self, store, key):
         n = store.get(key, 0); store[key] = n + 1
-        return (n + 1) // 2 * (1 if n % 2 else -1) * 16 if n else 0
+        return (n + 1) // 2 * (1 if n % 2 else -1) * 20 if n else 0
 
     def side_point(self, k, side, used):
         x0, y0, x1, y1 = self.box[k]
@@ -180,8 +180,6 @@ class Diagram:
     def draw(self, path, scale=1):
         self.measure()
         self.used, self.hlanes, self.vlanes, self.hstraight, self.vstraight = {}, {}, {}, {}, {}
-        im = Image.new('RGB', (self.W, self.H), 'white')
-        d = ImageDraw.Draw(im)
         keys = set(self.keys)
         rels = [r for r in SPEC['relations'] if r[0] in keys and r[1] in keys and not (r[0] in self.refs and r[1] in self.refs)]
         # Сначала прямые связи между соседями (они занимают лучшие точки на рамке), потом обходные
@@ -190,6 +188,11 @@ class Diagram:
             return (ra == rb and abs(ca - cb) == 1) or (ca == cb and abs(ra - rb) == 1)
         rels.sort(key=lambda r: 0 if adjacent(r) else 1)
         routes = [(r, self.route(r[0], r[1], r[2])) for r in rels]
+        # холст расширяется, если обходной канал вышел за крайний столбец или строку
+        mx = max([self.W] + [int(p[0]) + self.M for _, pts in routes for p in pts])
+        my = max([self.H] + [int(p[1]) + self.M for _, pts in routes for p in pts])
+        im = Image.new('RGB', (mx, my), 'white')
+        d = ImageDraw.Draw(im)
         for r, pts in routes:
             d.line(pts, fill='#333333', width=2, joint='curve')
         # таблицы поверх линий
