@@ -6,4 +6,5 @@ module.exports = {
   Product: require('./Product'),
   Variant: require('./Variant'),
   SizeChart: require('./SizeChart'),
+  Banner: require('./Banner'),
 };

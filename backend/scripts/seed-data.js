@@ -137,3 +137,11 @@ const SIZE_CHARTS = [
 ];
 
 module.exports = { TEAMS, SIZE_CHARTS, SHOE_TABLE };
+
+// Баннеры главной страницы
+const BANNERS = [
+  { title: 'Сезон 2025-26 открыт', subtitle: 'Новые джерси Swingman и Authentic всех 30 команд. Нанесём имя и номер за 990 ₽.', link: '#/catalog?sort=new', buttonText: 'Смотреть новинки', color: '#f97316', order: 1 },
+  { title: 'Матч всех звёзд', subtitle: 'Джерси All-Star 2026 команд Востока и Запада.', link: '#/catalog?allStar=true', buttonText: 'К коллекции', color: '#3b82f6', order: 2 },
+  { title: 'Собери комплект', subtitle: 'Шорты той же команды и комплекта — со скидкой 10% к джерси.', link: '#/catalog?category=shorts', buttonText: 'Выбрать шорты', color: '#22c55e', order: 3 },
+];
+module.exports.BANNERS = BANNERS;
