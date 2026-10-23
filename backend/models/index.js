@@ -8,4 +8,8 @@ module.exports = {
   SizeChart: require('./SizeChart'),
   Banner: require('./Banner'),
   Cart: require('./Cart'),
+  Order: require('./Order'),
+  Counter: require('./Counter'),
+  Transaction: require('./Transaction'),
+  PromoCode: require('./PromoCode'),
 };

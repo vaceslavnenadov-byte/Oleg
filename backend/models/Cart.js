@@ -15,6 +15,8 @@ const cartSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
     items: { type: [cartItemSchema], default: [] },
+    // Блокировка на время оформления: защищает от двойной отправки заказа
+    lockedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
