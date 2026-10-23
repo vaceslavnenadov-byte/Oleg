@@ -5,6 +5,7 @@ const C = require('../config/constants');
 const v = require('../utils/validate');
 const { notFound } = require('../utils/httpError');
 const catalog = require('../services/catalog');
+const reviewsService = require('../services/reviews');
 
 const router = express.Router();
 
@@ -71,6 +72,8 @@ router.get('/products/:id', async (req, res) => {
   card.sizes = card.variants.filter((x) => x.stock > 0).map((x) => x.size);
   card.sizeChart = sizeChart ? { title: sizeChart.title, note: sizeChart.note, rows: sizeChart.rows } : null;
   card.editionInfo = product.edition ? C.EDITIONS[product.edition] : null;
+  // Подсказка по посадке из отзывов
+  card.sizeFit = (await reviewsService.summary(id)).sizeFit;
 
   // Похожие товары: та же категория, та же команда или игрок
   const similarOr = [];

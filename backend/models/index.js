@@ -14,4 +14,5 @@ module.exports = {
   PromoCode: require('./PromoCode'),
   Favorite: require('./Favorite'),
   StockAlert: require('./StockAlert'),
+  Review: require('./Review'),
 };

@@ -6,15 +6,16 @@ const { badRequest, notFound } = require('../utils/httpError');
 const { verifyToken } = require('../middleware/auth');
 const { toCards, teamView, playerView } = require('../services/catalog');
 
+// Роутер смонтирован на /api, поэтому вход проверяется у каждого маршрута отдельно,
+// а не через router.use (иначе проверка затронула бы чужие маршруты)
 const router = express.Router();
-router.use(verifyToken);
 
 const MAX_FAVORITES = 200;
 
 // ---------- Избранные товары ----------
 
 // GET /api/favorites — карточки избранного
-router.get('/favorites', async (req, res) => {
+router.get('/favorites', verifyToken, async (req, res) => {
   const favs = await Favorite.find({ userId: req.user._id }).sort({ createdAt: -1 }).lean();
   const products = await Product.find({ _id: { $in: favs.map((f) => f.productId) }, isActive: true }).lean();
   const order = new Map(favs.map((f, i) => [String(f.productId), i]));
@@ -23,13 +24,13 @@ router.get('/favorites', async (req, res) => {
 });
 
 // GET /api/favorites/ids — только id (для сердечек на карточках)
-router.get('/favorites/ids', async (req, res) => {
+router.get('/favorites/ids', verifyToken, async (req, res) => {
   const ids = await Favorite.find({ userId: req.user._id }).distinct('productId');
   res.json({ ids });
 });
 
 // POST /api/favorites/:productId
-router.post('/favorites/:productId', async (req, res) => {
+router.post('/favorites/:productId', verifyToken, async (req, res) => {
   const productId = v.objectId(req.params.productId, 'товар');
   if (!(await Product.exists({ _id: productId, isActive: true }))) throw notFound('Товар не найден');
   if ((await Favorite.countDocuments({ userId: req.user._id })) >= MAX_FAVORITES) throw badRequest(`В избранном не больше ${MAX_FAVORITES} товаров`);
@@ -39,7 +40,7 @@ router.post('/favorites/:productId', async (req, res) => {
 });
 
 // DELETE /api/favorites/:productId
-router.delete('/favorites/:productId', async (req, res) => {
+router.delete('/favorites/:productId', verifyToken, async (req, res) => {
   await Favorite.deleteOne({ userId: req.user._id, productId: v.objectId(req.params.productId, 'товар') });
   res.json({ ok: true });
 });
@@ -47,7 +48,7 @@ router.delete('/favorites/:productId', async (req, res) => {
 // ---------- Подписки на команды и игроков ----------
 
 // GET /api/follows — команды и игроки, за которыми следит пользователь
-router.get('/follows', async (req, res) => {
+router.get('/follows', verifyToken, async (req, res) => {
   const user = await User.findById(req.user._id).select('favoriteTeams favoritePlayers').lean();
   const [teams, players] = await Promise.all([
     Team.find({ _id: { $in: user.favoriteTeams } }).lean(),
@@ -57,7 +58,7 @@ router.get('/follows', async (req, res) => {
 });
 
 // PUT /api/follows { type: team|player, id, follow: true|false }
-router.put('/follows', async (req, res) => {
+router.put('/follows', verifyToken, async (req, res) => {
   const body = v.obj(req.body, 'тело запроса');
   const type = v.oneOf(body.type, 'тип', ['team', 'player']);
   const id = v.objectId(body.id, 'id');
@@ -72,7 +73,7 @@ router.put('/follows', async (req, res) => {
 // ---------- «Сообщить о поступлении» ----------
 
 // GET /api/stock-alerts — мои подписки на размеры
-router.get('/stock-alerts', async (req, res) => {
+router.get('/stock-alerts', verifyToken, async (req, res) => {
   const alerts = await StockAlert.find({ userId: req.user._id }).sort({ createdAt: -1 }).lean();
   const variants = await Variant.find({ _id: { $in: alerts.map((a) => a.variantId) } }).lean();
   const products = await Product.find({ _id: { $in: alerts.map((a) => a.productId) } }).select('title category').lean();
@@ -93,7 +94,7 @@ router.get('/stock-alerts', async (req, res) => {
 });
 
 // POST /api/stock-alerts { variantId } — только для закончившегося размера
-router.post('/stock-alerts', async (req, res) => {
+router.post('/stock-alerts', verifyToken, async (req, res) => {
   const variantId = v.objectId(v.obj(req.body, 'тело запроса').variantId, 'размер');
   const variant = await Variant.findById(variantId).lean();
   if (!variant) throw notFound('Размер не найден');
@@ -108,7 +109,7 @@ router.post('/stock-alerts', async (req, res) => {
 });
 
 // DELETE /api/stock-alerts/:id — только своя подписка
-router.delete('/stock-alerts/:id', async (req, res) => {
+router.delete('/stock-alerts/:id', verifyToken, async (req, res) => {
   await StockAlert.deleteOne({ _id: v.objectId(req.params.id), userId: req.user._id });
   res.json({ ok: true });
 });
