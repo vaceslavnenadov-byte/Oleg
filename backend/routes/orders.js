@@ -23,6 +23,7 @@ function orderView(o) {
       id: i._id,
       productId: i.productId,
       listingId: i.listingId,
+      teamId: i.teamId,
       title: i.title,
       category: i.category,
       size: i.size,
