@@ -13,6 +13,7 @@ const v = require('../utils/validate');
   try {
     email = v.email(env.ADMIN_EMAIL, 'ADMIN_EMAIL');
     password = v.password(env.ADMIN_PASSWORD, 'ADMIN_PASSWORD');
+    if (password.startsWith('ЗамениНа')) throw new Error('ADMIN_PASSWORD остался из примера — придумайте свой пароль');
   } catch (err) {
     console.error('Проверьте ADMIN_EMAIL и ADMIN_PASSWORD в .env:', err.message);
     process.exit(1);
