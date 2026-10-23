@@ -145,3 +145,11 @@ const BANNERS = [
   { title: 'Собери комплект', subtitle: 'Шорты той же команды и комплекта — со скидкой 10% к джерси.', link: '#/catalog?category=shorts', buttonText: 'Выбрать шорты', color: '#22c55e', order: 3 },
 ];
 module.exports.BANNERS = BANNERS;
+
+// Промокоды для демонстрации (teamSlug — скидка только на товары команды)
+const PROMOS = [
+  { code: 'WELCOME500', type: 'fixed', amount: 500, minOrder: 3000, maxUses: 1000 },
+  { code: 'HOOP10', type: 'percent', amount: 10, minOrder: 0, maxUses: 1000 },
+  { code: 'LAKERS15', type: 'percent', amount: 15, minOrder: 0, maxUses: 500, teamSlug: 'los-angeles-lakers' },
+];
+module.exports.PROMOS = PROMOS;

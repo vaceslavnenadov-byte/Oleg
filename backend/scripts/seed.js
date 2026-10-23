@@ -3,9 +3,9 @@
 // Запуск: npm.cmd run seed          — только в пустую базу
 //         npm.cmd run seed:reset    — очистить каталог и наполнить заново
 const { connectDB, disconnectDB } = require('../config/db');
-const { Team, Player, Product, Variant, SizeChart, Banner } = require('../models');
+const { Team, Player, Product, Variant, SizeChart, Banner, PromoCode } = require('../models');
 const { APPAREL_SIZES, AUTHENTIC_SIZES } = require('../config/constants');
-const { TEAMS, SIZE_CHARTS, BANNERS } = require('./seed-data');
+const { TEAMS, SIZE_CHARTS, BANNERS, PROMOS } = require('./seed-data');
 
 // Детерминированный генератор случайных чисел: при каждом запуске одинаковый результат
 function mulberry32(seed) {
@@ -428,8 +428,14 @@ async function seed() {
   // ---------- Баннеры ----------
   await Banner.insertMany(BANNERS);
 
+  // ---------- Промокоды (создаются, если их ещё нет) ----------
+  for (const { teamSlug, ...promo } of PROMOS) {
+    const teamId = teamSlug ? bySlug(teamSlug)._id : null;
+    await PromoCode.updateOne({ code: promo.code }, { $set: { ...promo, teamId }, $setOnInsert: { usedBy: [] } }, { upsert: true });
+  }
+
   const playersCount = await Player.countDocuments();
-  console.log(`Готово: команд ${teams.length}, игроков ${playersCount}, товаров ${products.length}, вариантов размеров ${variantCount}, таблиц размеров ${SIZE_CHARTS.length}, баннеров ${BANNERS.length}.`);
+  console.log(`Готово: команд ${teams.length}, игроков ${playersCount}, товаров ${products.length}, вариантов размеров ${variantCount}, таблиц размеров ${SIZE_CHARTS.length}, баннеров ${BANNERS.length}, промокодов ${PROMOS.length}.`);
 }
 
 seed()
