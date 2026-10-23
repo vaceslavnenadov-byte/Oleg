@@ -121,3 +121,30 @@ test('модерация отзыва пересчитывает рейтинг 
   assert.equal((await admin.patch('/api/admin/reviews/' + list.data.items[0].id, { status: 'hidden', moderationComment: 'Оскорбления' })).status, 200);
   assert.equal((await new Client().get('/api/products/' + pid)).data.product.ratingCount, 0);
 });
+
+test('статистика: выручка, категории, команды, игроки, заканчивающиеся размеры', async () => {
+  const res = await admin.get('/api/admin/stats?days=30');
+  assert.equal(res.status, 200);
+  assert.ok(res.data.summary.revenue > 0);
+  assert.equal(res.data.byDay.length, 30);
+  assert.ok(res.data.byCategory.some((c) => c.category === 'shorts'));
+  assert.ok(res.data.byTeam[0].name.includes('Lakers'));
+  // Джерси LeBron, размер M: остаток 0 — в списке заканчивающихся
+  assert.ok(res.data.lowStock.some((x) => x.size === 'M' && x.stock === 0));
+  assert.equal((await user.get('/api/admin/stats')).status, 403);
+});
+
+test('экспорт CSV: заголовки, BOM, защита от CSV-инъекции', async () => {
+  const res = await admin.get('/api/admin/export/orders.csv');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/csv/);
+  assert.match(res.headers.get('content-disposition'), /attachment; filename="orders-/);
+  // fetch().text() убирает BOM, поэтому проверяем сырые байты
+  const bytes = Buffer.from(await (await fetch(require('./helpers').baseUrlOf() + '/api/admin/export/orders.csv', { headers: { Cookie: admin.cookieHeader() } })).arrayBuffer());
+  assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+  assert.match(res.data, /"Номер";"Дата"/);
+  const { cell } = require('../routes/admin/stats');
+  assert.equal(cell('=HYPERLINK("x")'), '"\'=HYPERLINK(""x"")"');
+  assert.equal((await admin.get('/api/admin/export/stock.csv')).status, 200);
+  assert.equal((await user.get('/api/admin/export/stock.csv')).status, 403);
+});

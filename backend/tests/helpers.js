@@ -121,4 +121,4 @@ async function newUser({ balance = 0, role = 'user', bonusPoints = 0 } = {}) {
   return client;
 }
 
-module.exports = { startServer, stopServer, Client, newUser };
+module.exports = { startServer, stopServer, Client, newUser, baseUrlOf: () => baseUrl };

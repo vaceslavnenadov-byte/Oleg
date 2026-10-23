@@ -126,6 +126,120 @@
   ];
 
   // ======================================================================
+  // Статистика и графики
+  // ======================================================================
+  // Скачивание CSV: GET-запрос с cookie сессии, файл отдаёт сервер
+  admin.downloadCsv = (path) => {
+    const a = document.createElement('a');
+    a.href = '/api' + path;
+    a.download = '';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const charts = [];
+  function chartTheme() {
+    const css = getComputedStyle(document.documentElement);
+    const get = (n) => css.getPropertyValue(n).trim();
+    return { accent: get('--hm-accent'), muted: get('--hm-muted'), line: get('--hm-line'), text: get('--hm-text'), panel: get('--hm-panel') };
+  }
+  // Один цвет на величину (выручка), одна ось, подсказки при наведении
+  function barChart(canvas, labels, values, { horizontal = false, money = true } = {}) {
+    const th = chartTheme();
+    const fmt = (v) => (money ? HM.fmtPrice(v) : HM.fmtNumber(v));
+    charts.push(new window.Chart(canvas, {
+      type: 'bar',
+      data: { labels, datasets: [{ data: values, backgroundColor: th.accent, borderRadius: 4, borderSkipped: false, maxBarThickness: 28 }] },
+      options: {
+        indexAxis: horizontal ? 'y' : 'x',
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => fmt(c.parsed[horizontal ? 'x' : 'y']) } } },
+        // Подписи категорий — стандартные, у оси значений — форматированные числа
+        scales: horizontal
+          ? { x: { beginAtZero: true, ticks: { color: th.muted, callback: (v) => HM.fmtNumber(v) }, grid: { color: th.line } }, y: { ticks: { color: th.muted }, grid: { display: false } } }
+          : { x: { ticks: { color: th.muted }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: th.muted, callback: (v) => HM.fmtNumber(v) }, grid: { color: th.line } } },
+      },
+    }));
+  }
+  function lineChart(canvas, labels, values) {
+    const th = chartTheme();
+    charts.push(new window.Chart(canvas, {
+      type: 'line',
+      data: { labels, datasets: [{ data: values, borderColor: th.accent, backgroundColor: th.accent, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, cubicInterpolationMode: 'monotone', fill: false }] },
+      options: {
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => HM.fmtPrice(c.parsed.y) } } },
+        scales: {
+          x: { ticks: { color: th.muted, maxTicksLimit: 8 }, grid: { color: 'transparent' } },
+          y: { beginAtZero: true, ticks: { color: th.muted, callback: (v) => HM.fmtNumber(v) }, grid: { color: th.line } },
+        },
+      },
+    }));
+  }
+
+  admin.addTab({
+    key: 'stats',
+    order: 10,
+    icon: 'fa-chart-line',
+    label: () => t('Статистика'),
+    async render(box, query) {
+      while (charts.length) charts.pop().destroy();
+      const days = Number(query && query.days) || 30;
+      box.innerHTML = HM.ui.skeletonLines(8);
+      const s = await HM.api('/admin/stats' + HM.toQuery({ days }));
+      const tile = (icon, label, value, hint = '') => html`<div class="panel-2 p-4"><div class="text-xs text-muted"><i class="fa-solid ${icon} text-accent"></i> ${label}</div>
+        <div class="text-2xl font-black mt-1">${value}</div>${hint ? raw(html`<div class="text-xs text-muted">${hint}</div>`) : ''}</div>`;
+      const dataTable = (rows, cols) => html`<details class="mt-2"><summary class="text-xs text-muted cursor-pointer">${t('Показать таблицей')}</summary>
+        ${raw(admin.table(rows, cols))}</details>`;
+      box.innerHTML = html`<div class="flex flex-wrap gap-2 items-center mb-5">
+          <div class="flex gap-1">${[7, 30, 90, 365].map((d) => raw(html`<a href="#/admin?tab=stats&days=${d}" class="tab-btn ${d === days ? 'active' : ''}">${d} ${t('дн.')}</a>`))}</div>
+          <div class="ml-auto flex flex-wrap gap-2">
+            <button class="btn btn-secondary btn-sm" data-csv="/admin/export/orders.csv?days=${days}"><i class="fa-solid fa-file-csv"></i> ${t('Заказы CSV')}</button>
+            <button class="btn btn-secondary btn-sm" data-csv="/admin/export/stock.csv"><i class="fa-solid fa-file-csv"></i> ${t('Остатки CSV')}</button>
+          </div></div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          ${raw(tile('fa-sack-dollar', t('Выручка'), HM.fmtPrice(s.summary.revenue), t('оплаченные и выполненные заказы')))}
+          ${raw(tile('fa-box', t('Заказов'), HM.fmtNumber(s.summary.orders), t('средний чек') + ' ' + HM.fmtPrice(s.summary.avgCheck)))}
+          ${raw(tile('fa-arrows-rotate', t('Комиссия перепродажи'), HM.fmtPrice(s.summary.resaleFees)))}
+          ${raw(tile('fa-user-plus', t('Новых покупателей'), HM.fmtNumber(s.summary.newUsers), `${t('на проверке')}: ${s.summary.pendingAuth} · ${t('релизов')}: ${s.summary.openDrops}`))}
+        </div>
+        <section class="panel-2 p-4 mb-4"><h3 class="font-bold mb-3">${t('Выручка по дням')}</h3><div class="h-64"><canvas data-c="day" aria-label="${t('Выручка по дням')}"></canvas></div></section>
+        <div class="grid lg:grid-cols-2 gap-4 mb-4">
+          <section class="panel-2 p-4"><h3 class="font-bold mb-3">${t('Выручка по категориям')}</h3><div class="h-64"><canvas data-c="cat"></canvas></div>
+            ${raw(dataTable(s.byCategory, [{ title: t('Категория'), render: (c) => HM.esc(t(c.label)) }, { title: t('Шт.'), render: (c) => String(c.units) }, { title: t('Выручка'), cls: 'text-right', render: (c) => HM.esc(HM.fmtPrice(c.revenue)) }]))}</section>
+          <section class="panel-2 p-4"><h3 class="font-bold mb-3">${t('Топ команд по выручке')}</h3><div class="h-64"><canvas data-c="team"></canvas></div>
+            ${raw(dataTable(s.byTeam, [{ title: t('Команда'), render: (c) => HM.esc(c.name) }, { title: t('Шт.'), render: (c) => String(c.units) }, { title: t('Выручка'), cls: 'text-right', render: (c) => HM.esc(HM.fmtPrice(c.revenue)) }]))}</section>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-4">
+          <section class="panel-2 p-4"><h3 class="font-bold mb-3">${t('Топ игроков по продажам')}</h3>
+            ${raw(admin.table(s.topPlayers, [
+              { title: '#', render: (p) => html`<b class="text-accent">${p.number === null ? '' : p.number}</b>` },
+              { title: t('Игрок'), render: (p) => html`<a href="#/player/${p.slug}" class="hover:text-accent">${p.name}</a>` },
+              { title: t('Шт.'), render: (p) => String(p.units) },
+              { title: t('Выручка'), cls: 'text-right whitespace-nowrap', render: (p) => HM.esc(HM.fmtPrice(p.revenue)) },
+            ], t('Продаж пока нет')))}</section>
+          <section class="panel-2 p-4"><h3 class="font-bold mb-3"><i class="fa-solid fa-triangle-exclamation" style="color:var(--hm-warn)"></i> ${t('Размеры, которые заканчиваются')}</h3>
+            ${raw(admin.table(s.lowStock, [
+              { title: t('Товар'), render: (x) => html`<a href="#/product/${x.productId}" class="hover:text-accent text-sm">${x.title}</a><div class="text-xs text-muted">${x.sku}</div>` },
+              { title: t('Размер'), render: (x) => html`<b>${HM.label.size(x.size, x.category)}</b>` },
+              { title: t('Остаток'), cls: 'text-right', render: (x) => (x.stock === 0 ? html`<span class="chip chip-err">${t('нет')}</span>` : html`<span class="chip" style="color:var(--hm-warn)">${x.stock}</span>`) },
+            ], t('Все размеры в достатке')))}</section>
+        </div>`;
+      box.onclick = (e) => {
+        const b = e.target.closest('[data-csv]');
+        if (b) admin.downloadCsv(b.dataset.csv);
+      };
+      if (!window.Chart) return;
+      const shortDate = (d) => new Date(d).toLocaleDateString(HM.i18n.lang === 'en' ? 'en-US' : 'ru-RU', { day: 'numeric', month: 'short' });
+      lineChart(box.querySelector('[data-c=day]'), s.byDay.map((d) => shortDate(d.date)), s.byDay.map((d) => d.revenue));
+      barChart(box.querySelector('[data-c=cat]'), s.byCategory.map((c) => t(c.label)), s.byCategory.map((c) => c.revenue), { horizontal: true });
+      barChart(box.querySelector('[data-c=team]'), s.byTeam.map((c) => c.name), s.byTeam.map((c) => c.revenue), { horizontal: true });
+    },
+  });
+
+  // ======================================================================
   // Заказы
   // ======================================================================
   admin.addTab({

@@ -14,5 +14,6 @@ router.use('/users', require('./admin/users'));
 router.use('/promos', require('./admin/promos'));
 router.use('/banners', require('./admin/banners'));
 router.use('/logs', require('./admin/logs'));
+router.use('/', require('./admin/stats'));
 
 module.exports = router;
