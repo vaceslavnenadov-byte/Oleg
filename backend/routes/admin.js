@@ -7,5 +7,12 @@ router.use(verifyToken, isAdmin);
 
 router.use('/resale', require('./admin/resale'));
 router.use('/drops', require('./admin/drops'));
+router.use('/', require('./admin/catalog'));
+router.use('/orders', require('./admin/orders'));
+router.use('/reviews', require('./admin/reviews'));
+router.use('/users', require('./admin/users'));
+router.use('/promos', require('./admin/promos'));
+router.use('/banners', require('./admin/banners'));
+router.use('/logs', require('./admin/logs'));
 
 module.exports = router;
