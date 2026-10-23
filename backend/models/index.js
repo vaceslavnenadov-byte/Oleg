@@ -18,4 +18,5 @@ module.exports = {
   ResaleListing: require('./ResaleListing'),
   AdminAction: require('./AdminAction'),
   Drop: require('./Drop'),
+  Notification: require('./Notification'),
 };
