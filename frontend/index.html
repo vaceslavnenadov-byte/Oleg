@@ -30,14 +30,14 @@
   </style>
 </head>
 <body class="bg-bg text-ink min-h-screen flex flex-col">
-  <a href="#app" class="skip-link">Перейти к содержимому</a>
+  <a href="#app" class="skip-link" data-i18n>Перейти к содержимому</a>
 
   <!-- ========== Шапка ========== -->
   <header id="site-header" class="sticky top-0 z-40 bg-panel/95 backdrop-blur border-b border-line">
     <div class="max-w-7xl mx-auto px-4 h-16 flex items-center gap-3">
       <a href="#/" class="flex items-center gap-2 shrink-0" aria-label="HoopMarket — на главную">
         <img src="/img/favicon.svg" alt="" class="w-8 h-8">
-        <span class="logo-text text-xl">Hoop<span class="text-accent">Market</span></span>
+        <span class="logo-text text-xl hidden min-[430px]:inline">Hoop<span class="text-accent">Market</span></span>
       </a>
 
       <nav class="hidden lg:flex items-center gap-1 ml-2" aria-label="Основное меню">
@@ -125,6 +125,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js" defer></script>
   <!-- Модули приложения: порядок важен, main.js — последним -->
   <script src="/js/core.js" defer></script>
+  <script src="/js/i18n-en.js" defer></script>
   <script src="/js/ui.js" defer></script>
   <script src="/js/router.js" defer></script>
   <script src="/js/auth.js" defer></script>

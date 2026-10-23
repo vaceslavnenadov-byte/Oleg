@@ -94,8 +94,8 @@
         ${p.team ? raw(html`<i class="fa-solid fa-chevron-right text-[10px]"></i><a href="#/team/${p.team.slug}" class="link">${p.team.name}</a>`) : ''}
       </nav>
       <div class="grid md:grid-cols-2 gap-8 items-start">
-        <div class="md:sticky md:top-20">${raw(galleryHtml(p))}</div>
-        <div class="space-y-5">
+        <div class="md:sticky md:top-20 min-w-0">${raw(galleryHtml(p))}</div>
+        <div class="space-y-5 min-w-0">
           <div>
             <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm mb-1">
               ${p.team ? raw(html`<a href="#/team/${p.team.slug}" class="link font-semibold"><span class="team-dot mr-1 align-middle" style="background:${HM.safeColor(p.team.colors.primary)};border-color:${HM.safeColor(p.team.colors.secondary)}"></span>${p.team.city} ${p.team.name}</a>`) : ''}
