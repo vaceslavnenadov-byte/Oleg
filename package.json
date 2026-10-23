@@ -14,6 +14,7 @@
     "create-admin": "node backend/scripts/create-admin.js",
     "seed": "node backend/scripts/seed.js",
     "seed:reset": "node backend/scripts/seed.js --reset",
+    "seed:demo": "node backend/scripts/seed-demo.js",
     "test": "node --test --test-concurrency=1 --test-reporter=spec \"backend/tests/**/*.test.js\""
   },
   "dependencies": {
