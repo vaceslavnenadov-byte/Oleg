@@ -6,5 +6,6 @@ const router = express.Router();
 router.use(verifyToken, isAdmin);
 
 router.use('/resale', require('./admin/resale'));
+router.use('/drops', require('./admin/drops'));
 
 module.exports = router;

@@ -77,7 +77,8 @@
 
     // Состояние экрана
     const state = {
-      variantId: HM.sizes.preferred(p),
+      // Для релиза выбран выигранный размер, для остальных — запомненный размер пользователя
+      variantId: p.dropOnly && HM.drops ? HM.drops.winVariantFor(p.id) : HM.sizes.preferred(p),
       quantity: 1,
       personalize: false,
       name: '',

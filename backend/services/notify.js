@@ -1,3 +1,4 @@
 // Уведомления пользователю. Полная версия (хранение и события в реальном времени) — шаг 20
 async function send() {}
-module.exports = { send };
+function broadcast() {}
+module.exports = { send, broadcast };

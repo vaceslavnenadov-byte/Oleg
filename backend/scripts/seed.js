@@ -6,7 +6,7 @@ const { connectDB, disconnectDB } = require('../config/db');
 const bcrypt = require('bcryptjs');
 const fs = require('fs');
 const path = require('path');
-const { Team, Player, Product, Variant, SizeChart, Banner, PromoCode, User, ResaleListing } = require('../models');
+const { Team, Player, Product, Variant, SizeChart, Banner, PromoCode, User, ResaleListing, Drop } = require('../models');
 const { saveDemoPhotos } = require('./demo-images');
 const { APPAREL_SIZES, AUTHENTIC_SIZES } = require('../config/constants');
 const { TEAMS, SIZE_CHARTS, BANNERS, PROMOS } = require('./seed-data');
@@ -438,11 +438,31 @@ async function seed() {
     await PromoCode.updateOne({ code: promo.code }, { $set: { ...promo, teamId }, $setOnInsert: { usedBy: [] } }, { upsert: true });
   }
 
+  // ---------- Релизы: один открыт, второй скоро ----------
+  await Drop.deleteMany({});
+  const HOUR = 60 * 60 * 1000;
+  const now = Date.now();
+  const dropProducts = await Product.find({ dropOnly: true }).sort({ title: 1 }).lean();
+  const sneakersDrop = dropProducts.find((p) => p.category === 'sneakers');
+  const jerseyDrop = dropProducts.find((p) => p.category === 'jersey');
+  await Drop.create({
+    productId: sneakersDrop._id, title: 'LeBron XXIII «Purple Reign»',
+    description: 'Лимитированная расцветка. 5 победителей получат право купить пару по обычной цене.',
+    startsAt: new Date(now - HOUR), endsAt: new Date(now + 2 * 24 * HOUR), drawAt: new Date(now + 2 * 24 * HOUR + HOUR),
+    winnersCount: 5, status: 'open',
+  });
+  await Drop.create({
+    productId: jerseyDrop._id, title: 'Wembanyama City Edition Authentic',
+    description: 'Пронумерованный тираж игровой версии. Приём заявок начнётся через сутки.',
+    startsAt: new Date(now + 24 * HOUR), endsAt: new Date(now + 4 * 24 * HOUR), drawAt: new Date(now + 4 * 24 * HOUR + 2 * HOUR),
+    winnersCount: 3, status: 'upcoming',
+  });
+
   // ---------- Демонстрационные объявления перепродажи ----------
   const listingsCount = await seedResale(bySlug, player);
 
   const playersCount = await Player.countDocuments();
-  console.log(`Готово: команд ${teams.length}, игроков ${playersCount}, товаров ${products.length}, вариантов размеров ${variantCount}, таблиц размеров ${SIZE_CHARTS.length}, баннеров ${BANNERS.length}, промокодов ${PROMOS.length}, объявлений перепродажи ${listingsCount}.`);
+  console.log(`Готово: команд ${teams.length}, игроков ${playersCount}, товаров ${products.length}, вариантов размеров ${variantCount}, таблиц размеров ${SIZE_CHARTS.length}, баннеров ${BANNERS.length}, промокодов ${PROMOS.length}, объявлений перепродажи ${listingsCount}, релизов 2.`);
 }
 
 // Демо-продавец и его объявления: одобренные, проданные (для истории цен) и ожидающие проверки

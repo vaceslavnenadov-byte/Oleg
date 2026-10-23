@@ -2,6 +2,7 @@
 const env = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
 const { createApp } = require('./app');
+const drops = require('./services/drops');
 
 async function main() {
   await connectDB();
@@ -15,6 +16,8 @@ async function main() {
       process.exit(1);
     }
     console.log(`HoopMarket запущен: http://localhost:${env.PORT}`);
+    // Планировщик розыгрышей: открытие приёма заявок, розыгрыш, истечение права покупки
+    drops.startScheduler();
   });
 
   // Корректное завершение по Ctrl+C

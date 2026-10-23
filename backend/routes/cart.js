@@ -46,14 +46,14 @@ router.post('/items', async (req, res) => {
     }
     if (quantity !== 1) throw badRequest('Товар релиза можно купить только в одном экземпляре');
   }
-  if (variant.stock <= 0) throw badRequest('Этот размер закончился');
+  if (!product.dropOnly && variant.stock <= 0) throw badRequest('Этот размер закончился');
 
   const cart = (await Cart.findOne({ userId: req.user._id })) || new Cart({ userId: req.user._id, items: [] });
   const same = cart.items.find((i) => String(i.variantId) === String(variantId) && samePersonalization(i.personalization, personalization));
   // Сколько единиц этого размера уже в корзине (с любой персонализацией)
   const already = cart.items.filter((i) => String(i.variantId) === String(variantId)).reduce((s, i) => s + i.quantity, 0);
   if (product.dropOnly && already >= 1) throw badRequest('Товар релиза уже в корзине');
-  if (already + quantity > variant.stock) throw badRequest(`В наличии только ${variant.stock} шт. этого размера`);
+  if (!product.dropOnly && already + quantity > variant.stock) throw badRequest(`В наличии только ${variant.stock} шт. этого размера`);
 
   if (same) {
     if (same.quantity + quantity > MAX_QTY) throw badRequest(`Не больше ${MAX_QTY} шт. в одной позиции`);

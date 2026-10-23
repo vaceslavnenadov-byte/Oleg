@@ -2,6 +2,7 @@
 const { Cart, Variant, Product, Team, Player } = require('../models');
 const { priceLines } = require('./pricing');
 const { teamView, playerView } = require('./catalog');
+const dropAccess = require('./dropAccess');
 
 // Строки корзины с товаром, вариантом и признаком доступности
 async function loadLines(userId) {
@@ -23,7 +24,10 @@ async function loadLines(userId) {
     const product = variant && pMap.get(String(variant.productId));
     let issue = null;
     if (!variant || !product || !product.isActive) issue = 'Товар больше не продаётся';
-    else if (variant.stock <= 0) issue = 'Размер закончился';
+    else if (product.dropOnly) {
+      // Остаток релиза зарезервирован при розыгрыше — проверяем право покупки
+      if (!(await dropAccess.canBuyDropVariant(userId, product._id, variant._id))) issue = 'Право покупки по розыгрышу истекло';
+    } else if (variant.stock <= 0) issue = 'Размер закончился';
     else if (variant.stock < item.quantity) issue = `В наличии только ${variant.stock} шт.`;
     lines.push({
       itemId: item._id,

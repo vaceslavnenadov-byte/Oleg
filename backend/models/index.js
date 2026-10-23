@@ -17,4 +17,5 @@ module.exports = {
   Review: require('./Review'),
   ResaleListing: require('./ResaleListing'),
   AdminAction: require('./AdminAction'),
+  Drop: require('./Drop'),
 };
