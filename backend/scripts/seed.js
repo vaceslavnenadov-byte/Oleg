@@ -175,7 +175,7 @@ async function seed() {
   });
 
   // ---------- Шорты (для «Собери комплект» — те же команды и комплекты, что у джерси) ----------
-  teams.slice(0, 14).forEach((t) => {
+  teams.forEach((t) => {
     add(
       {
         title: `Шорты ${t.name} Swingman Home`,

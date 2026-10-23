@@ -71,6 +71,31 @@ router.get('/products/:id', async (req, res) => {
   card.sizes = card.variants.filter((x) => x.stock > 0).map((x) => x.size);
   card.sizeChart = sizeChart ? { title: sizeChart.title, note: sizeChart.note, rows: sizeChart.rows } : null;
   card.editionInfo = product.edition ? C.EDITIONS[product.edition] : null;
+
+  // Похожие товары: та же категория, та же команда или игрок
+  const similarOr = [];
+  if (product.teamId) similarOr.push({ teamId: product.teamId });
+  if (product.playerId) similarOr.push({ playerId: product.playerId });
+  const base = { _id: { $ne: id }, isActive: true, dropOnly: false };
+  let related = await Product.find({ ...base, category: product.category, ...(similarOr.length ? { $or: similarOr } : {}) })
+    .sort({ soldCount: -1 })
+    .limit(8)
+    .lean();
+  if (related.length < 4) {
+    const more = await Product.find({ ...base, category: product.category, _id: { $nin: [id, ...related.map((r) => r._id)] } })
+      .sort({ soldCount: -1 })
+      .limit(8 - related.length)
+      .lean();
+    related = related.concat(more);
+  }
+  card.related = await catalog.toCards(related);
+
+  // «Собери комплект»: шорты той же команды и комплекта к джерси
+  card.kitSet = [];
+  if (product.category === 'jersey' && product.teamId && product.kit) {
+    const shorts = await Product.find({ ...base, category: 'shorts', teamId: product.teamId, kit: product.kit }).limit(2).lean();
+    card.kitSet = await catalog.toCards(shorts);
+  }
   res.json({ product: card });
 });
 

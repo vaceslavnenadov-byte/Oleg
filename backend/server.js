@@ -8,7 +8,12 @@ async function main() {
   console.log(`MongoDB подключена: ${env.MONGODB_URI.replace(/\/\/[^@]*@/, '//***@')}`);
 
   const app = createApp();
-  const server = app.listen(env.PORT, () => {
+  const server = app.listen(env.PORT, (err) => {
+    // Express 5 передаёт ошибку запуска (например, занятый порт) в этот обработчик
+    if (err) {
+      console.error(err.code === 'EADDRINUSE' ? `Порт ${env.PORT} уже занят — возможно, сервер уже запущен в другом окне` : err.message);
+      process.exit(1);
+    }
     console.log(`HoopMarket запущен: http://localhost:${env.PORT}`);
   });
 
