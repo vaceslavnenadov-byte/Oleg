@@ -338,6 +338,7 @@
     container.querySelector('[data-open-filters]').addEventListener('click', () => openPanel(true));
     HM.qsa('[data-close-filters]', container).forEach((b) => b.addEventListener('click', () => openPanel(false)));
     window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
+      if (!document.body.contains(panel)) return;
       if (e.matches) {
         openPanel(false);
         panel.classList.remove('hidden');

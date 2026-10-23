@@ -90,13 +90,17 @@
       }
       if (!router.keepScroll) window.scrollTo({ top: 0, behavior: 'instant' });
       router.keepScroll = false;
+      // Каждый экран рисуется в новый контейнер: обработчики событий старого экрана
+      // удаляются вместе с ним и не накапливаются
+      const view = document.createElement('div');
+      app.replaceChildren(view);
       try {
-        await match.handler(app, params, query, id);
+        await match.handler(view, params, query, id);
       } catch (err) {
         if (!router.isActive(id)) return;
         console.error(err);
-        app.innerHTML = HM.ui.errorState(err);
-        const retry = app.querySelector('[data-retry]');
+        view.innerHTML = HM.ui.errorState(err);
+        const retry = view.querySelector('[data-retry]');
         if (retry) retry.addEventListener('click', () => router.resolve());
       }
     },

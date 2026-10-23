@@ -32,6 +32,7 @@ function createApp() {
   api.use('/auth', require('./routes/auth'));
   api.use('/', require('./routes/catalog'));
   api.use('/home', require('./routes/home'));
+  api.use('/cart', require('./routes/cart'));
 
   api.use(notFoundApi);
   app.use('/api', api);
