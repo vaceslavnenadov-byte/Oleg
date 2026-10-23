@@ -918,6 +918,56 @@
   });
 
   // ======================================================================
+  // Журнал действий администраторов («было» / «стало»)
+  // ======================================================================
+  const ENTITY_LABELS = () => ({
+    product: t('Товар'), variant: t('Размер'), team: t('Команда'), player: t('Игрок'), sizeChart: t('Таблица размеров'),
+    resaleListing: t('Объявление'), drop: t('Релиз'), review: t('Отзыв'), user: t('Пользователь'), promoCode: t('Промокод'),
+    banner: t('Баннер'), order: t('Заказ'),
+  });
+  // Значение поля в журнале: короткая строка, объекты — компактным JSON
+  const showValue = (val) => {
+    if (val === null || val === undefined || val === '') return '—';
+    const s = typeof val === 'object' ? JSON.stringify(val) : String(val);
+    return s.length > 120 ? s.slice(0, 117) + '…' : s;
+  };
+  function diffHtml(a) {
+    const keys = [...new Set([...Object.keys(a.before || {}), ...Object.keys(a.after || {})])];
+    if (!keys.length) return html`<span class="text-xs text-muted">${t('без изменений полей')}</span>`;
+    return html`<table class="text-xs w-full"><thead><tr><th class="text-left text-muted pr-2">${t('Поле')}</th><th class="text-left text-muted pr-2">${t('Было')}</th><th class="text-left text-muted">${t('Стало')}</th></tr></thead>
+      <tbody>${keys.map((k) => raw(html`<tr><td class="pr-2 font-mono">${k}</td>
+        <td class="pr-2 text-err break-all">${showValue(a.before ? a.before[k] : null)}</td>
+        <td class="text-ok break-all">${showValue(a.after ? a.after[k] : null)}</td></tr>`))}</tbody></table>`;
+  }
+  admin.addTab({
+    key: 'actions',
+    order: 130,
+    icon: 'fa-clipboard-list',
+    label: () => t('Журнал действий'),
+    render(box) {
+      const labels = ENTITY_LABELS();
+      box.innerHTML = html`<form class="flex flex-wrap gap-2 mb-4" data-f>
+          <select class="select w-52" name="entity"><option value="">${t('Все объекты')}</option>${Object.entries(labels).map(([k, l]) => raw(html`<option value="${k}">${l}</option>`))}</select>
+          <select class="select w-44" name="action"><option value="">${t('Все действия')}</option>${['create', 'update', 'delete', 'hide', 'approve', 'reject', 'block', 'unblock', 'role', 'status', 'draw', 'publish'].map((x) => raw(html`<option value="${x}">${x}</option>`))}</select>
+        </form><div data-list></div>`;
+      const form = box.querySelector('[data-f]');
+      const list = admin.paged(box.querySelector('[data-list]'), {
+        loader: (page) => HM.api('/admin/logs/actions' + HM.toQuery({ ...Object.fromEntries(new FormData(form)), page })),
+        render: (d) => (d.items.length
+          ? d.items.map((a) => html`<details class="panel-2 mb-2">
+              <summary class="p-3 cursor-pointer flex flex-wrap gap-x-3 gap-y-1 items-center">
+                <span class="text-xs text-muted whitespace-nowrap">${HM.fmtDate(a.createdAt, true)}</span>
+                <span class="chip chip-accent">${a.action}</span><span class="chip chip-muted">${labels[a.entity] || a.entity}</span>
+                <span class="text-sm flex-1 min-w-[200px]">${a.summary}</span><span class="text-xs text-muted">${a.adminEmail}</span></summary>
+              <div class="px-3 pb-3 overflow-x-auto">${raw(diffHtml(a))}</div></details>`).join('')
+          : HM.ui.empty('fa-clipboard-list', t('Действий пока нет'))),
+      });
+      form.addEventListener('change', list.reset);
+      list.load();
+    },
+  });
+
+  // ======================================================================
   // Экран панели
   // ======================================================================
   async function renderAdmin(app, params, query) {
@@ -925,7 +975,7 @@
     app.innerHTML = html`<div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
         <h1 class="h-display text-2xl sm:text-3xl"><i class="fa-solid fa-gauge text-accent"></i> ${t('Панель администратора')}</h1>
         <span class="text-sm text-muted">${HM.state.user.email}</span></div>
-      <nav class="panel p-1.5 flex gap-1 overflow-x-auto mb-5" aria-label="${t('Разделы')}">${admin.tabs.map((tb) =>
+      <nav class="panel p-1.5 flex gap-1 overflow-x-auto lg:flex-wrap mb-5" aria-label="${t('Разделы')}">${admin.tabs.map((tb) =>
         raw(html`<a href="#/admin?tab=${tb.key}" class="tab-btn flex items-center gap-2 ${tb === active ? 'active' : ''}"><i class="fa-solid ${tb.icon}"></i>${tb.label()}</a>`))}</nav>
       <section class="panel p-4 sm:p-5 min-w-0" data-admin-body></section>`;
     const body = app.querySelector('[data-admin-body]');

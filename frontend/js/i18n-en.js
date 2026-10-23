@@ -3,6 +3,15 @@
 (function () {
   'use strict';
   HM.i18n.en = {
+  "Журнал действий": "Admin actions log",
+  "Объявление": "Listing",
+  "Поле": "Field",
+  "Было": "Before",
+  "Стало": "After",
+  "без изменений полей": "no field changes",
+  "Все объекты": "All objects",
+  "Все действия": "All actions",
+  "Действий пока нет": "No actions yet",
   "Перейти к содержимому": "Skip to content",
   "+{p}% баллами": "+{p}% back in points",
   "1 балл = 1 ₽ при оплате, до {p}% суммы товаров": "1 point = 1 ₽ at checkout, up to {p}% of the goods total",
