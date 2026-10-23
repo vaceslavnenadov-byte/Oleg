@@ -1,0 +1,97 @@
+@startuml
+skinparam dpi 150
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 70
+skinparam ranksep 90
+skinparam defaultFontName DejaVu Sans
+skinparam classFontStyle bold
+skinparam classAttributeFontSize 12
+skinparam classFontSize 14
+skinparam ArrowColor #333333
+skinparam class {
+  BorderColor #333333
+  HeaderBackgroundColor #EEEEEE
+}
+hide methods
+hide stereotypes
+entity "Пользователи" as users #FAFAFA;line.dashed {
+  <u>id</u>
+  --
+}
+entity "Товары" as products #FAFAFA;line.dashed {
+  <u>id</u>
+  --
+}
+entity "Размеры_товара" as variants #FAFAFA;line.dashed {
+  <u>id</u>
+  --
+}
+entity "Заказы" as orders #FAFAFA;line.dashed {
+  <u>id</u>
+  --
+}
+entity "Позиции_заказа" as order_items #FAFAFA;line.dashed {
+  <u>id</u>
+  --
+}
+entity "Объявления_перепродажи" as resale_listings #F3E5F5 {
+  <u>id</u>
+  --
+  id_продавца (FK)
+  id_покупателя (FK)
+  id_товара (FK)
+  Название
+  Категория
+  id_команды / id_игрока
+  Размер
+  Состояние
+  Подтверждение_игровой
+  Фото
+  Цена
+  Комиссия
+  Статус_проверки
+  Комментарий_проверки
+  id_проверившего (FK)
+  Статус
+  id_заказа (FK)
+  Дата_продажи
+}
+entity "Релизы" as drops #F3E5F5 {
+  <u>id</u>
+  --
+  id_товара (FK)
+  Заголовок
+  Начало_заявок
+  Конец_заявок
+  Время_розыгрыша
+  Число_победителей
+  Статус
+  Разыгран
+}
+entity "Заявки_на_розыгрыш" as drop_entries #F3E5F5 {
+  <u>id_релиза</u> (FK)
+  <u>id_пользователя</u> (FK)
+  --
+  id_размера (FK)
+  Время_заявки
+}
+entity "Победители_розыгрыша" as drop_winners #F3E5F5 {
+  <u>id_релиза</u> (FK)
+  <u>id_пользователя</u> (FK)
+  --
+  id_размера (FK)
+  Статус
+}
+resale_listings |o--o| order_items
+drops |o--o{ order_items
+users ||--o{ resale_listings
+products |o--o{ resale_listings
+orders |o--o| resale_listings
+products ||--o{ drops
+drops ||--o{ drop_entries
+users ||--o{ drop_entries
+variants ||--o{ drop_entries
+drops ||--o{ drop_winners
+users ||--o{ drop_winners
+@enduml

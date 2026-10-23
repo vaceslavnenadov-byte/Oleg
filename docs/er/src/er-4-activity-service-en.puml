@@ -1,0 +1,124 @@
+@startuml
+skinparam dpi 150
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 70
+skinparam ranksep 90
+skinparam defaultFontName DejaVu Sans
+skinparam classFontStyle bold
+skinparam classAttributeFontSize 12
+skinparam classFontSize 14
+skinparam ArrowColor #333333
+skinparam class {
+  BorderColor #333333
+  HeaderBackgroundColor #EEEEEE
+}
+hide methods
+hide stereotypes
+entity "Users" as users #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Products" as products #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Variants" as variants #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Banners" as banners #F5F5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * title : String(80)
+  subtitle : String(200)
+  * link : String(300)
+  buttonText : String(30)
+  image : String
+  color : String #RRGGBB
+  order : Int
+  isActive : Boolean
+}
+entity "Orders" as orders #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Reviews" as reviews #FFFDE7 {
+  * <u>_id</u> : ObjectId
+  --
+  * userId : ObjectId <<FK>>
+  * productId : ObjectId <<FK>>
+  * orderId : ObjectId <<FK>>
+  * rating : Int 1–5
+  * sizeFit : Enum(small, true, large)
+  comment : Text(1000)
+  images : String[] (до 5)
+  * status : Enum(published, hidden)
+  * createdAt : Date
+}
+entity "Favorites" as favorites #FFFDE7 {
+  * <u>userId</u> : ObjectId <<FK>>
+  * <u>productId</u> : ObjectId <<FK>>
+  --
+  createdAt : Date
+}
+entity "Stock_alerts" as stock_alerts #FFFDE7 {
+  * <u>_id</u> : ObjectId
+  --
+  * userId : ObjectId <<FK>>
+  * variantId : ObjectId <<FK>>
+  * productId : ObjectId <<FK>>
+}
+entity "Transactions" as transactions #F5F5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * userId : ObjectId <<FK>>
+  orderId : ObjectId <<FK>>
+  * type : Enum
+  * currency : Enum(rub, points)
+  * amount : Int (±)
+  balanceAfter : Int
+  description : String(300)
+  * createdAt : Date
+}
+entity "Notifications" as notifications #F5F5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * userId : ObjectId <<FK>>
+  * type : String(30)
+  * title : String(140)
+  text : String(500)
+  link : String(200)
+  * isRead : Boolean
+  * createdAt : Date
+}
+entity "Admin_actions" as admin_actions #F5F5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * adminId : ObjectId <<FK>>
+  * action : String
+  * entity : String
+  entityId : ObjectId
+  summary : String(300)
+  before : Object
+  after : Object
+  ip : String
+  * createdAt : Date
+}
+entity "Counters" as counters #F5F5F5 {
+  * <u>_id</u> : String
+  --
+  * seq : Int
+}
+users ||--o{ reviews
+products ||--o{ reviews
+orders ||--o{ reviews
+users ||--o{ favorites
+products ||--o{ favorites
+users ||--o{ stock_alerts
+variants ||--o{ stock_alerts
+users ||--o{ transactions
+orders |o--o{ transactions
+users ||--o{ notifications
+users ||--o{ admin_actions
+@enduml

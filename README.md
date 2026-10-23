@@ -70,7 +70,7 @@ docs/           документы для отчёта
 ## Документы
 
 - [Техническое задание (Word, по шаблону)](docs/TZ-HoopMarket.docx) · [PDF](docs/TZ-HoopMarket.pdf) · [Markdown](docs/01-tehnicheskoe-zadanie.md)
-- [Схема базы данных с описанием полей](docs/02-skhema-bd.md)
+- [Схема базы данных: ER-диаграммы EN/RU и расшифровка полей (Word)](docs/Skhema-BD-HoopMarket.docx) · [PDF](docs/Skhema-BD-HoopMarket.pdf) · [картинки](docs/er) · [Markdown](docs/02-skhema-bd.md)
 - [Отчёт: архитектура, безопасность, тесты, ограничения](docs/03-otchet.md)
 - [Справочник API (106 маршрутов)](docs/04-api.md)
 - [Скриншоты](docs/screenshots)

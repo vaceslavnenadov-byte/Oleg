@@ -1,0 +1,133 @@
+@startuml
+skinparam dpi 150
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 70
+skinparam ranksep 90
+skinparam defaultFontName DejaVu Sans
+skinparam classFontStyle bold
+skinparam classAttributeFontSize 12
+skinparam classFontSize 14
+skinparam ArrowColor #333333
+skinparam class {
+  BorderColor #333333
+  HeaderBackgroundColor #EEEEEE
+}
+hide methods
+hide stereotypes
+entity "Users" as users #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Teams" as teams #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Products" as products #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Variants" as variants #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Carts" as carts #E8F5E9 {
+  * <u>_id</u> : ObjectId
+  --
+  * userId : ObjectId <<FK>> <<UQ>>
+  lockedAt : Date
+  updatedAt : Date
+}
+entity "Cart_items" as cart_items #E8F5E9 {
+  * <u>_id</u> : ObjectId
+  --
+  * cartId : ObjectId <<FK>>
+  * variantId : ObjectId <<FK>>
+  * quantity : Int 1–10
+  persName : String(12)
+  persNumber : Int 0–99
+}
+entity "Orders" as orders #E8F5E9 {
+  * <u>_id</u> : ObjectId
+  --
+  * number : String <<UQ>>
+  * userId : ObjectId <<FK>>
+  * type : Enum(shop, resale)
+  * subtotal : Int
+  kitDiscount : Int
+  promoDiscount : Int
+  promoCodeId : ObjectId <<FK>>
+  bonusUsed : Int
+  bonusEarned : Int
+  deliveryCost : Int (0 или 390)
+  * total : Int
+  * address : Object
+  * status : Enum
+  sellerId : ObjectId <<FK>>
+  sellerPayout : Int
+  * createdAt : Date
+}
+entity "Order_items" as order_items #E8F5E9 {
+  * <u>_id</u> : ObjectId
+  --
+  * orderId : ObjectId <<FK>>
+  productId : ObjectId <<FK>>
+  variantId : ObjectId <<FK>>
+  listingId : ObjectId <<FK>>
+  dropId : ObjectId <<FK>>
+  * title : String(140)
+  size : String(10)
+  * price : Int
+  * quantity : Int ≥ 1
+  kitDiscount : Int
+  promoDiscount : Int
+  persName : String(12)
+  persNumber : Int 0–99
+}
+entity "Order_status_history" as order_status_history #E8F5E9 {
+  * <u>orderId</u> : ObjectId <<FK>>
+  * <u>status</u> : Enum(статусы)
+  --
+  * at : Date
+}
+entity "Promo_codes" as promo_codes #E8F5E9 {
+  * <u>_id</u> : ObjectId
+  --
+  * code : String(30) <<UQ>>
+  * type : Enum(fixed, percent)
+  * amount : Int
+  minOrder : Int
+  teamId : ObjectId <<FK>>
+  * maxUses : Int ≥ 1
+  expiresAt : Date
+  isActive : Boolean
+}
+entity "Promo_code_uses" as promo_code_uses #E8F5E9 {
+  * <u>promoCodeId</u> : ObjectId <<FK>>
+  * <u>userId</u> : ObjectId <<FK>>
+  --
+}
+entity "Resale_listings" as resale_listings #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Drops" as drops #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+users ||--o| carts
+carts ||--o{ cart_items
+variants ||--o{ cart_items
+users ||--o{ orders
+orders ||--|{ order_items
+orders ||--|{ order_status_history
+products |o--o{ order_items
+variants |o--o{ order_items
+resale_listings |o--o| order_items
+drops |o--o{ order_items
+promo_codes |o--o{ orders
+teams |o--o{ promo_codes
+promo_codes ||--o{ promo_code_uses
+users ||--o{ promo_code_uses
+orders |o--o| resale_listings
+@enduml

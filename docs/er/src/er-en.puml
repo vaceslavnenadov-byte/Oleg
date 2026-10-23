@@ -1,0 +1,364 @@
+@startuml
+skinparam dpi 150
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 70
+skinparam ranksep 90
+skinparam defaultFontName DejaVu Sans
+skinparam classFontStyle bold
+skinparam classAttributeFontSize 12
+skinparam classFontSize 14
+skinparam ArrowColor #333333
+skinparam class {
+  BorderColor #333333
+  HeaderBackgroundColor #EEEEEE
+}
+hide methods
+hide stereotypes
+entity "Users" as users #FFF3E0 {
+  * <u>_id</u> : ObjectId
+  --
+  * email : String(254) <<UQ>>
+  * password : String(60)
+  name : String(60)
+  * role : Enum(user, admin)
+  * balance : Int ≥ 0
+  * bonusPoints : Int ≥ 0
+  * isBlocked : Boolean
+  * tokenVersion : Int
+  savedSizes : Object
+  lastAddress : Object
+  * createdAt : Date
+}
+entity "User_favorite_teams" as user_favorite_teams #FFF3E0 {
+  * <u>userId</u> : ObjectId <<FK>>
+  * <u>teamId</u> : ObjectId <<FK>>
+  --
+}
+entity "User_favorite_players" as user_favorite_players #FFF3E0 {
+  * <u>userId</u> : ObjectId <<FK>>
+  * <u>playerId</u> : ObjectId <<FK>>
+  --
+}
+entity "Teams" as teams #E3F2FD {
+  * <u>_id</u> : ObjectId
+  --
+  * name : String(60)
+  * city : String(60)
+  * slug : String(80) <<UQ>>
+  abbr : String(4)
+  * conference : Enum(East, West)
+  * division : String
+  * colors : Object
+}
+entity "Players" as players #E3F2FD {
+  * <u>_id</u> : ObjectId
+  --
+  * name : String(80)
+  * slug : String(80) <<UQ>>
+  * teamId : ObjectId <<FK>>
+  * number : Int 0–99
+  * position : Enum(PG, SG, SF, PF, C)
+  * isActive : Boolean
+}
+entity "Products" as products #E3F2FD {
+  * <u>_id</u> : ObjectId
+  --
+  * title : String(140)
+  description : Text(3000)
+  * category : Enum
+  subcategory : String(20)
+  * brand : String(40)
+  teamId : ObjectId <<FK>>
+  playerId : ObjectId <<FK>>
+  edition : Enum
+  kit : Enum
+  season : String(7)
+  isAllStar : Boolean
+  gender : Enum
+  material : String(120)
+  images : String[] (до 8)
+  * price : Int ≥ 1
+  oldPrice : Int
+  discountPercent : Int
+  personalizable : Boolean
+  dropOnly : Boolean
+  isActive : Boolean
+  ratingAverage : Decimal(2,1)
+  ratingCount : Int
+  soldCount : Int
+  * createdAt : Date
+}
+entity "Variants" as variants #E3F2FD {
+  * <u>_id</u> : ObjectId
+  --
+  * productId : ObjectId <<FK>>
+  * size : String(10)
+  * stock : Int ≥ 0
+  * sku : String(40) <<UQ>>
+}
+entity "Size_charts" as size_charts #E3F2FD {
+  * <u>_id</u> : ObjectId
+  --
+  * category : Enum(категории) <<UQ>>
+  title : String(100)
+  note : String(500)
+}
+entity "Size_chart_rows" as size_chart_rows #E3F2FD {
+  * <u>sizeChartId</u> : ObjectId <<FK>>
+  * <u>size</u> : String(10)
+  --
+  chest : Int, см
+  waist : Int, см
+  length : Int, см
+  footLength : Decimal, см
+  eu : String(10)
+  cm : Decimal, см
+}
+entity "Banners" as banners #F5F5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * title : String(80)
+  subtitle : String(200)
+  * link : String(300)
+  buttonText : String(30)
+  image : String
+  color : String #RRGGBB
+  order : Int
+  isActive : Boolean
+}
+entity "Carts" as carts #E8F5E9 {
+  * <u>_id</u> : ObjectId
+  --
+  * userId : ObjectId <<FK>> <<UQ>>
+  lockedAt : Date
+  updatedAt : Date
+}
+entity "Cart_items" as cart_items #E8F5E9 {
+  * <u>_id</u> : ObjectId
+  --
+  * cartId : ObjectId <<FK>>
+  * variantId : ObjectId <<FK>>
+  * quantity : Int 1–10
+  persName : String(12)
+  persNumber : Int 0–99
+}
+entity "Orders" as orders #E8F5E9 {
+  * <u>_id</u> : ObjectId
+  --
+  * number : String <<UQ>>
+  * userId : ObjectId <<FK>>
+  * type : Enum(shop, resale)
+  * subtotal : Int
+  kitDiscount : Int
+  promoDiscount : Int
+  promoCodeId : ObjectId <<FK>>
+  bonusUsed : Int
+  bonusEarned : Int
+  deliveryCost : Int (0 или 390)
+  * total : Int
+  * address : Object
+  * status : Enum
+  sellerId : ObjectId <<FK>>
+  sellerPayout : Int
+  * createdAt : Date
+}
+entity "Order_items" as order_items #E8F5E9 {
+  * <u>_id</u> : ObjectId
+  --
+  * orderId : ObjectId <<FK>>
+  productId : ObjectId <<FK>>
+  variantId : ObjectId <<FK>>
+  listingId : ObjectId <<FK>>
+  dropId : ObjectId <<FK>>
+  * title : String(140)
+  size : String(10)
+  * price : Int
+  * quantity : Int ≥ 1
+  kitDiscount : Int
+  promoDiscount : Int
+  persName : String(12)
+  persNumber : Int 0–99
+}
+entity "Order_status_history" as order_status_history #E8F5E9 {
+  * <u>orderId</u> : ObjectId <<FK>>
+  * <u>status</u> : Enum(статусы)
+  --
+  * at : Date
+}
+entity "Promo_codes" as promo_codes #E8F5E9 {
+  * <u>_id</u> : ObjectId
+  --
+  * code : String(30) <<UQ>>
+  * type : Enum(fixed, percent)
+  * amount : Int
+  minOrder : Int
+  teamId : ObjectId <<FK>>
+  * maxUses : Int ≥ 1
+  expiresAt : Date
+  isActive : Boolean
+}
+entity "Promo_code_uses" as promo_code_uses #E8F5E9 {
+  * <u>promoCodeId</u> : ObjectId <<FK>>
+  * <u>userId</u> : ObjectId <<FK>>
+  --
+}
+entity "Resale_listings" as resale_listings #F3E5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * sellerId : ObjectId <<FK>>
+  buyerId : ObjectId <<FK>>
+  productId : ObjectId <<FK>>
+  * title : String(140)
+  * category : Enum(категории)
+  teamId / playerId : ObjectId
+  * size : String(10)
+  * condition : Enum
+  gameWornProof : Text(1000)
+  * images : String[] (3–8)
+  * price : Int 100–10 000 000
+  * fee : Int
+  * authStatus : Enum
+  authComment : String(500)
+  authCheckedBy : ObjectId <<FK>>
+  * status : Enum
+  orderId : ObjectId <<FK>>
+  soldAt : Date
+}
+entity "Drops" as drops #F3E5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * productId : ObjectId <<FK>>
+  title : String(140)
+  * startsAt : Date
+  * endsAt : Date
+  * drawAt : Date
+  * winnersCount : Int 1–1000
+  * status : Enum
+  drawnAt : Date
+}
+entity "Drop_entries" as drop_entries #F3E5F5 {
+  * <u>dropId</u> : ObjectId <<FK>>
+  * <u>userId</u> : ObjectId <<FK>>
+  --
+  * variantId : ObjectId <<FK>>
+  * enteredAt : Date
+}
+entity "Drop_winners" as drop_winners #F3E5F5 {
+  * <u>dropId</u> : ObjectId <<FK>>
+  * <u>userId</u> : ObjectId <<FK>>
+  --
+  * variantId : ObjectId <<FK>>
+  * status : Enum
+}
+entity "Reviews" as reviews #FFFDE7 {
+  * <u>_id</u> : ObjectId
+  --
+  * userId : ObjectId <<FK>>
+  * productId : ObjectId <<FK>>
+  * orderId : ObjectId <<FK>>
+  * rating : Int 1–5
+  * sizeFit : Enum(small, true, large)
+  comment : Text(1000)
+  images : String[] (до 5)
+  * status : Enum(published, hidden)
+  * createdAt : Date
+}
+entity "Favorites" as favorites #FFFDE7 {
+  * <u>userId</u> : ObjectId <<FK>>
+  * <u>productId</u> : ObjectId <<FK>>
+  --
+  createdAt : Date
+}
+entity "Stock_alerts" as stock_alerts #FFFDE7 {
+  * <u>_id</u> : ObjectId
+  --
+  * userId : ObjectId <<FK>>
+  * variantId : ObjectId <<FK>>
+  * productId : ObjectId <<FK>>
+}
+entity "Transactions" as transactions #F5F5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * userId : ObjectId <<FK>>
+  orderId : ObjectId <<FK>>
+  * type : Enum
+  * currency : Enum(rub, points)
+  * amount : Int (±)
+  balanceAfter : Int
+  description : String(300)
+  * createdAt : Date
+}
+entity "Notifications" as notifications #F5F5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * userId : ObjectId <<FK>>
+  * type : String(30)
+  * title : String(140)
+  text : String(500)
+  link : String(200)
+  * isRead : Boolean
+  * createdAt : Date
+}
+entity "Admin_actions" as admin_actions #F5F5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * adminId : ObjectId <<FK>>
+  * action : String
+  * entity : String
+  entityId : ObjectId
+  summary : String(300)
+  before : Object
+  after : Object
+  ip : String
+  * createdAt : Date
+}
+entity "Counters" as counters #F5F5F5 {
+  * <u>_id</u> : String
+  --
+  * seq : Int
+}
+teams ||--o{ players
+teams |o--o{ products
+players |o--o{ products
+products ||--|{ variants
+size_charts ||--|{ size_chart_rows
+users ||--o{ user_favorite_teams
+teams ||--o{ user_favorite_teams
+users ||--o{ user_favorite_players
+players ||--o{ user_favorite_players
+users ||--o| carts
+carts ||--o{ cart_items
+variants ||--o{ cart_items
+users ||--o{ orders
+orders ||--|{ order_items
+orders ||--|{ order_status_history
+products |o--o{ order_items
+variants |o--o{ order_items
+resale_listings |o--o| order_items
+drops |o--o{ order_items
+promo_codes |o--o{ orders
+teams |o--o{ promo_codes
+promo_codes ||--o{ promo_code_uses
+users ||--o{ promo_code_uses
+users ||--o{ resale_listings
+products |o--o{ resale_listings
+orders |o--o| resale_listings
+products ||--o{ drops
+drops ||--o{ drop_entries
+users ||--o{ drop_entries
+variants ||--o{ drop_entries
+drops ||--o{ drop_winners
+users ||--o{ drop_winners
+users ||--o{ reviews
+products ||--o{ reviews
+orders ||--o{ reviews
+users ||--o{ favorites
+products ||--o{ favorites
+users ||--o{ stock_alerts
+variants ||--o{ stock_alerts
+users ||--o{ transactions
+orders |o--o{ transactions
+users ||--o{ notifications
+users ||--o{ admin_actions
+@enduml

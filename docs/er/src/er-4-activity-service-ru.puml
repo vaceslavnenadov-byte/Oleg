@@ -1,0 +1,124 @@
+@startuml
+skinparam dpi 150
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 70
+skinparam ranksep 90
+skinparam defaultFontName DejaVu Sans
+skinparam classFontStyle bold
+skinparam classAttributeFontSize 12
+skinparam classFontSize 14
+skinparam ArrowColor #333333
+skinparam class {
+  BorderColor #333333
+  HeaderBackgroundColor #EEEEEE
+}
+hide methods
+hide stereotypes
+entity "Пользователи" as users #FAFAFA;line.dashed {
+  <u>id</u>
+  --
+}
+entity "Товары" as products #FAFAFA;line.dashed {
+  <u>id</u>
+  --
+}
+entity "Размеры_товара" as variants #FAFAFA;line.dashed {
+  <u>id</u>
+  --
+}
+entity "Баннеры" as banners #F5F5F5 {
+  <u>id</u>
+  --
+  Заголовок
+  Подзаголовок
+  Ссылка
+  Текст_кнопки
+  Изображение
+  Цвет
+  Порядок
+  Показывать
+}
+entity "Заказы" as orders #FAFAFA;line.dashed {
+  <u>id</u>
+  --
+}
+entity "Отзывы" as reviews #FFFDE7 {
+  <u>id</u>
+  --
+  id_пользователя (FK)
+  id_товара (FK)
+  id_заказа (FK)
+  Оценка
+  Посадка
+  Текст
+  Фото
+  Статус
+  Дата
+}
+entity "Избранное" as favorites #FFFDE7 {
+  <u>id_пользователя</u> (FK)
+  <u>id_товара</u> (FK)
+  --
+  Дата_добавления
+}
+entity "Ожидание_поступления" as stock_alerts #FFFDE7 {
+  <u>id</u>
+  --
+  id_пользователя (FK)
+  id_размера (FK)
+  id_товара (FK)
+}
+entity "Операции" as transactions #F5F5F5 {
+  <u>id</u>
+  --
+  id_пользователя (FK)
+  id_заказа (FK)
+  Тип
+  Валюта
+  Сумма
+  Остаток_после
+  Описание
+  Дата
+}
+entity "Уведомления" as notifications #F5F5F5 {
+  <u>id</u>
+  --
+  id_пользователя (FK)
+  Тип
+  Заголовок
+  Текст
+  Ссылка
+  Прочитано
+  Дата
+}
+entity "Действия_администраторов" as admin_actions #F5F5F5 {
+  <u>id</u>
+  --
+  id_администратора (FK)
+  Действие
+  Объект
+  id_объекта
+  Описание
+  Было
+  Стало
+  IP_адрес
+  Дата
+}
+entity "Счётчики" as counters #F5F5F5 {
+  <u>Название</u>
+  --
+  Значение
+}
+users ||--o{ reviews
+products ||--o{ reviews
+orders ||--o{ reviews
+users ||--o{ favorites
+products ||--o{ favorites
+users ||--o{ stock_alerts
+variants ||--o{ stock_alerts
+users ||--o{ transactions
+orders |o--o{ transactions
+users ||--o{ notifications
+users ||--o{ admin_actions
+@enduml

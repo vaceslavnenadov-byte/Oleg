@@ -1,0 +1,97 @@
+@startuml
+skinparam dpi 150
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 70
+skinparam ranksep 90
+skinparam defaultFontName DejaVu Sans
+skinparam classFontStyle bold
+skinparam classAttributeFontSize 12
+skinparam classFontSize 14
+skinparam ArrowColor #333333
+skinparam class {
+  BorderColor #333333
+  HeaderBackgroundColor #EEEEEE
+}
+hide methods
+hide stereotypes
+entity "Users" as users #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Products" as products #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Variants" as variants #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Orders" as orders #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Order_items" as order_items #FAFAFA;line.dashed {
+  * <u>_id</u> : ObjectId
+  --
+}
+entity "Resale_listings" as resale_listings #F3E5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * sellerId : ObjectId <<FK>>
+  buyerId : ObjectId <<FK>>
+  productId : ObjectId <<FK>>
+  * title : String(140)
+  * category : Enum(категории)
+  teamId / playerId : ObjectId
+  * size : String(10)
+  * condition : Enum
+  gameWornProof : Text(1000)
+  * images : String[] (3–8)
+  * price : Int 100–10 000 000
+  * fee : Int
+  * authStatus : Enum
+  authComment : String(500)
+  authCheckedBy : ObjectId <<FK>>
+  * status : Enum
+  orderId : ObjectId <<FK>>
+  soldAt : Date
+}
+entity "Drops" as drops #F3E5F5 {
+  * <u>_id</u> : ObjectId
+  --
+  * productId : ObjectId <<FK>>
+  title : String(140)
+  * startsAt : Date
+  * endsAt : Date
+  * drawAt : Date
+  * winnersCount : Int 1–1000
+  * status : Enum
+  drawnAt : Date
+}
+entity "Drop_entries" as drop_entries #F3E5F5 {
+  * <u>dropId</u> : ObjectId <<FK>>
+  * <u>userId</u> : ObjectId <<FK>>
+  --
+  * variantId : ObjectId <<FK>>
+  * enteredAt : Date
+}
+entity "Drop_winners" as drop_winners #F3E5F5 {
+  * <u>dropId</u> : ObjectId <<FK>>
+  * <u>userId</u> : ObjectId <<FK>>
+  --
+  * variantId : ObjectId <<FK>>
+  * status : Enum
+}
+resale_listings |o--o| order_items
+drops |o--o{ order_items
+users ||--o{ resale_listings
+products |o--o{ resale_listings
+orders |o--o| resale_listings
+products ||--o{ drops
+drops ||--o{ drop_entries
+users ||--o{ drop_entries
+variants ||--o{ drop_entries
+drops ||--o{ drop_winners
+users ||--o{ drop_winners
+@enduml
