@@ -15,4 +15,6 @@ module.exports = {
   Favorite: require('./Favorite'),
   StockAlert: require('./StockAlert'),
   Review: require('./Review'),
+  ResaleListing: require('./ResaleListing'),
+  AdminAction: require('./AdminAction'),
 };

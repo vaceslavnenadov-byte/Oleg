@@ -3,7 +3,11 @@
 // Запуск: npm.cmd run seed          — только в пустую базу
 //         npm.cmd run seed:reset    — очистить каталог и наполнить заново
 const { connectDB, disconnectDB } = require('../config/db');
-const { Team, Player, Product, Variant, SizeChart, Banner, PromoCode } = require('../models');
+const bcrypt = require('bcryptjs');
+const fs = require('fs');
+const path = require('path');
+const { Team, Player, Product, Variant, SizeChart, Banner, PromoCode, User, ResaleListing } = require('../models');
+const { saveDemoPhotos } = require('./demo-images');
 const { APPAREL_SIZES, AUTHENTIC_SIZES } = require('../config/constants');
 const { TEAMS, SIZE_CHARTS, BANNERS, PROMOS } = require('./seed-data');
 
@@ -434,8 +438,72 @@ async function seed() {
     await PromoCode.updateOne({ code: promo.code }, { $set: { ...promo, teamId }, $setOnInsert: { usedBy: [] } }, { upsert: true });
   }
 
+  // ---------- Демонстрационные объявления перепродажи ----------
+  const listingsCount = await seedResale(bySlug, player);
+
   const playersCount = await Player.countDocuments();
-  console.log(`Готово: команд ${teams.length}, игроков ${playersCount}, товаров ${products.length}, вариантов размеров ${variantCount}, таблиц размеров ${SIZE_CHARTS.length}, баннеров ${BANNERS.length}, промокодов ${PROMOS.length}.`);
+  console.log(`Готово: команд ${teams.length}, игроков ${playersCount}, товаров ${products.length}, вариантов размеров ${variantCount}, таблиц размеров ${SIZE_CHARTS.length}, баннеров ${BANNERS.length}, промокодов ${PROMOS.length}, объявлений перепродажи ${listingsCount}.`);
+}
+
+// Демо-продавец и его объявления: одобренные, проданные (для истории цен) и ожидающие проверки
+async function seedResale(bySlug, player) {
+  const email = 'seller@hoopmarket.local';
+  let seller = await User.findOne({ email });
+  if (!seller) {
+    seller = await User.create({ email, name: 'Коллекционер', password: await bcrypt.hash('Demo12345', 10), role: 'user' });
+  }
+  // Старые демо-объявления и их фото удаляются
+  const old = await ResaleListing.find({ sellerId: seller._id }).lean();
+  for (const l of old) for (const img of l.images) fs.rmSync(path.join(__dirname, '..', '..', img), { force: true });
+  await ResaleListing.deleteMany({ sellerId: seller._id });
+
+  const findProduct = (title) => Product.findOne({ title }).lean();
+  const items = [
+    { ref: 'stephen-curry', title: 'Джерси Stephen Curry #30 Warriors Swingman Home', size: 'L', condition: 'like_new', price: 8900, sold: [9500, 9200, 8700] },
+    { ref: 'lebron-james', title: 'Джерси LeBron James #23 Lakers Swingman Home', size: 'XL', condition: 'new_tags', price: 11500, sold: [10500, 11200, 12000, 11800] },
+    { ref: 'victor-wembanyama', title: 'Джерси Victor Wembanyama #1 Spurs Swingman Home', size: 'M', condition: 'new_no_tags', price: 10200, sold: [9800, 10900] },
+    { ref: 'nikola-jokic', title: 'Джерси Nikola Jokic #15 Nuggets Authentic Home', size: '48', condition: 'used', price: 15500, sold: [17000, 16000] },
+    { ref: 'jayson-tatum', custom: 'Игровая джерси Jayson Tatum, предсезонный матч', category: 'jersey', size: '52', condition: 'game_worn', price: 185000,
+      proof: 'Носилась в предсезонном матче, есть сертификат подлинности клуба с голограммой и номером, фото сертификата — в объявлении.' },
+    { ref: 'kevin-durant', custom: 'Кроссовки KD, ранняя модель, коллекционные', category: 'sneakers', size: '12', condition: 'used', price: 24000 },
+    { ref: 'giannis-antetokounmpo', custom: 'Шутинг-футболка Bucks, выдавалась игрокам', category: 'tshirt', size: 'XL', condition: 'like_new', price: 7900 },
+    { ref: 'luka-doncic', title: 'Джерси Luka Doncic #77 Lakers Authentic Home', size: '44', condition: 'new_tags', price: 24500, sold: [23500] },
+  ];
+  let count = 0;
+  const DAY = 24 * 60 * 60 * 1000;
+  for (const [index, it] of items.entries()) {
+    const { team, player: pl } = player(it.ref);
+    const product = it.title ? await findProduct(it.title) : null;
+    const base = {
+      sellerId: seller._id,
+      productId: product ? product._id : null,
+      title: product ? product.title : it.custom,
+      category: product ? product.category : it.category,
+      teamId: team._id,
+      playerId: pl._id,
+      size: it.size,
+      condition: it.condition,
+      gameWornProof: it.proof || '',
+      description: 'Демонстрационное объявление учебного проекта.',
+    };
+    // Проданные ранее экземпляры той же модели — для графика истории цен
+    for (const [k, price] of (it.sold || []).entries()) {
+      const soldAt = new Date(Date.now() - (60 - k * 12) * DAY);
+      await ResaleListing.create({
+        ...base, price, fee: Math.round(price * 0.08), images: saveDemoPhotos(team.colors.primary, team.colors.secondary),
+        authStatus: 'approved', status: 'sold', soldAt, createdAt: new Date(soldAt.getTime() - 5 * DAY),
+      });
+      count += 1;
+    }
+    // Последние два — ждут проверки администратором
+    const pending = index >= items.length - 2;
+    await ResaleListing.create({
+      ...base, price: it.price, fee: Math.round(it.price * 0.08), images: saveDemoPhotos(team.colors.primary, team.colors.secondary),
+      authStatus: pending ? 'pending' : 'approved', status: pending ? 'moderation' : 'active', authCheckedAt: pending ? null : new Date(),
+    });
+    count += 1;
+  }
+  return count;
 }
 
 seed()

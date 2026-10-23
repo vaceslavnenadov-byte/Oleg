@@ -57,4 +57,12 @@ router.get('/', optionalToken, async (req, res) => {
   res.json(data);
 });
 
+// «Популярное на перепродаже»: свежие одобренные объявления
+router.addSection(async () => {
+  const { ResaleListing } = require('../models');
+  const { listingViews } = require('../services/resale');
+  const list = await ResaleListing.find({ status: 'active', authStatus: 'approved' }).sort({ createdAt: -1 }).limit(8).lean();
+  return { resale: await listingViews(list) };
+});
+
 module.exports = router;
