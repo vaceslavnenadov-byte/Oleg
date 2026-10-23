@@ -11,7 +11,7 @@
     "start": "node backend/server.js",
     "dev": "node --watch backend/server.js",
     "check": "node backend/scripts/check-env.js",
-    "test": "node --test --test-concurrency=1 \"backend/tests/**/*.test.js\""
+    "test": "node --test --test-concurrency=1 --test-reporter=spec \"backend/tests/**/*.test.js\""
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
