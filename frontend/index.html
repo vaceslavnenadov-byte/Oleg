@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="HoopMarket — учебный маркетплейс баскетбольной атрибутики">
+  <meta name="color-scheme" content="dark light">
+  <title>HoopMarket — баскетбольная атрибутика</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <!-- Tailwind CSS (CDN-сборка для браузера) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11/dist/index.global.js"></script>
+  <style type="text/tailwindcss">
+    /* Цвета Tailwind берутся из CSS-переменных темы — светлая тема включается без правки разметки */
+    @theme inline {
+      --color-bg: var(--hm-bg);
+      --color-panel: var(--hm-panel);
+      --color-panel2: var(--hm-panel2);
+      --color-line: var(--hm-line);
+      --color-ink: var(--hm-text);
+      --color-muted: var(--hm-muted);
+      --color-accent: var(--hm-accent);
+      --color-accent-ink: var(--hm-accent-ink);
+      --color-gold: var(--hm-gold);
+      --color-ok: var(--hm-ok);
+      --color-err: var(--hm-err);
+      --color-info: var(--hm-info);
+    }
+  </style>
+</head>
+<body class="bg-bg text-ink min-h-screen flex flex-col">
+  <a href="#app" class="skip-link">Перейти к содержимому</a>
+
+  <!-- ========== Шапка ========== -->
+  <header id="site-header" class="sticky top-0 z-40 bg-panel/95 backdrop-blur border-b border-line">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center gap-3">
+      <a href="#/" class="flex items-center gap-2 shrink-0" aria-label="HoopMarket — на главную">
+        <img src="/img/favicon.svg" alt="" class="w-8 h-8">
+        <span class="logo-text text-xl">Hoop<span class="text-accent">Market</span></span>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-1 ml-2" aria-label="Основное меню">
+        <div class="relative" data-menu="catalog">
+          <button class="nav-link" data-menu-toggle="catalog" aria-expanded="false">
+            <span data-i18n>Каталог</span> <i class="fa-solid fa-chevron-down text-xs"></i>
+          </button>
+          <div class="mega-menu hidden" id="menu-catalog" role="menu"></div>
+        </div>
+        <div class="relative" data-menu="teams">
+          <button class="nav-link" data-menu-toggle="teams" aria-expanded="false">
+            <span data-i18n>Команды</span> <i class="fa-solid fa-chevron-down text-xs"></i>
+          </button>
+          <div class="mega-menu mega-menu-wide hidden" id="menu-teams" role="menu"></div>
+        </div>
+        <a href="#/resale" class="nav-link" data-nav="resale" data-i18n>Перепродажа</a>
+        <a href="#/drops" class="nav-link" data-nav="drops"><span data-i18n>Релизы</span></a>
+      </nav>
+
+      <!-- Поиск с подсказками -->
+      <div class="relative flex-1 min-w-0 hidden md:block" id="search-box">
+        <form id="search-form" role="search" autocomplete="off">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-muted"></i>
+          <input id="search-input" type="search" class="input pl-9" maxlength="80"
+                 data-i18n-placeholder placeholder="Джерси, команда или игрок" aria-label="Поиск">
+        </form>
+        <div id="search-suggest" class="suggest hidden" role="listbox"></div>
+      </div>
+
+      <div class="flex items-center gap-1 ml-auto">
+        <button class="icon-btn md:hidden" id="search-open" aria-label="Поиск"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <a href="#/favorites" class="icon-btn hidden sm:inline-flex" data-nav="favorites" aria-label="Избранное" data-i18n-title title="Избранное"><i class="fa-regular fa-heart"></i></a>
+        <a href="#/orders" class="icon-btn hidden sm:inline-flex" data-nav="orders" aria-label="Заказы" data-i18n-title title="Заказы"><i class="fa-solid fa-box"></i></a>
+        <button class="icon-btn relative hidden" id="notif-btn" aria-label="Уведомления" data-i18n-title title="Уведомления">
+          <i class="fa-regular fa-bell"></i><span class="badge-count hidden" id="notif-count">0</span>
+        </button>
+        <a href="#/cart" class="icon-btn relative" data-nav="cart" aria-label="Корзина" data-i18n-title title="Корзина">
+          <i class="fa-solid fa-bag-shopping"></i><span class="badge-count hidden" id="cart-count">0</span>
+        </a>
+        <div class="relative">
+          <button class="icon-btn" id="settings-btn" aria-label="Настройки" data-i18n-title title="Настройки"><i class="fa-solid fa-sliders"></i></button>
+          <div id="settings-menu" class="dropdown hidden right-0 w-56"></div>
+        </div>
+        <div id="user-slot" class="ml-1"></div>
+      </div>
+    </div>
+    <!-- Строка поиска на телефоне -->
+    <div id="mobile-search" class="hidden md:hidden px-4 pb-3"></div>
+  </header>
+
+  <!-- ========== Содержимое экрана ========== -->
+  <main id="app" class="flex-1 w-full max-w-7xl mx-auto px-4 py-6" tabindex="-1" aria-live="polite"></main>
+
+  <!-- ========== Футер ========== -->
+  <footer class="border-t border-line bg-panel mt-10 pb-20 lg:pb-0">
+    <div class="max-w-7xl mx-auto px-4 py-8 grid gap-6 md:grid-cols-3 text-sm">
+      <div>
+        <div class="logo-text text-lg mb-2">Hoop<span class="text-accent">Market</span></div>
+        <p class="text-muted" data-i18n>Маркетплейс баскетбольной атрибутики: магазин и перепродажа с проверкой подлинности.</p>
+      </div>
+      <div class="flex flex-col gap-1">
+        <a href="#/catalog" class="link" data-i18n>Каталог</a>
+        <a href="#/resale" class="link" data-i18n>Перепродажа</a>
+        <a href="#/drops" class="link" data-i18n>Релизы</a>
+      </div>
+      <p class="text-muted leading-relaxed" data-i18n>
+        Учебный проект (курсовая работа). Не связан с NBA, клубами и производителями экипировки. Названия команд и имена игроков используются только как характеристики товаров. Все деньги на сайте виртуальные.
+      </p>
+    </div>
+  </footer>
+
+  <!-- ========== Нижняя панель на телефоне ========== -->
+  <nav id="bottom-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-panel border-t border-line grid grid-cols-5 text-xs" aria-label="Нижнее меню">
+    <a href="#/" data-nav="home" class="bottom-link"><i class="fa-solid fa-house"></i><span data-i18n>Главная</span></a>
+    <a href="#/catalog" data-nav="catalog" class="bottom-link"><i class="fa-solid fa-shirt"></i><span data-i18n>Каталог</span></a>
+    <a href="#/resale" data-nav="resale" class="bottom-link"><i class="fa-solid fa-arrows-rotate"></i><span data-i18n>Ресейл</span></a>
+    <a href="#/cart" data-nav="cart" class="bottom-link relative"><i class="fa-solid fa-bag-shopping"></i><span data-i18n>Корзина</span><span class="badge-count hidden" id="cart-count-m">0</span></a>
+    <a href="#/profile" data-nav="profile" class="bottom-link"><i class="fa-regular fa-user"></i><span data-i18n>Профиль</span></a>
+  </nav>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="assertive"></div>
+
+  <!-- Chart.js нужен только панели администратора, но грузим заранее: он небольшой и кешируется -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js" defer></script>
+  <!-- Модули приложения: порядок важен, main.js — последним -->
+  <script src="/js/core.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/router.js" defer></script>
+  <script src="/js/auth.js" defer></script>
+  <script src="/js/sizes.js" defer></script>
+  <script src="/js/catalog.js" defer></script>
+  <script src="/js/product.js" defer></script>
+  <script src="/js/reviews.js" defer></script>
+  <script src="/js/cart.js" defer></script>
+  <script src="/js/checkout.js" defer></script>
+  <script src="/js/orders.js" defer></script>
+  <script src="/js/profile.js" defer></script>
+  <script src="/js/resale.js" defer></script>
+  <script src="/js/drops.js" defer></script>
+  <script src="/js/admin.js" defer></script>
+  <script src="/js/realtime.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>
