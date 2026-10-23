@@ -1,0 +1,21 @@
+# Зависимости
+node_modules/
+
+# Секреты — в репозитории только .env.example
+.env
+.env.*
+!.env.example
+
+# Загруженные пользователями файлы (папки сохраняем через .gitkeep)
+uploads/**/*
+!uploads/**/
+!uploads/**/.gitkeep
+
+# Логи и служебное
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+coverage/
