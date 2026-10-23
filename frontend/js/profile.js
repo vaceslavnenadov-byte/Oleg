@@ -173,6 +173,140 @@
     },
   });
 
+  // ---------- Вкладка «Подписки»: команды, игроки, ожидаемые размеры ----------
+  profile.addTab({
+    key: 'follows',
+    order: 20,
+    icon: 'fa-star',
+    label: () => t('Подписки'),
+    async render(box) {
+      box.innerHTML = HM.ui.skeletonLines(6);
+      const [follows, alerts] = await Promise.all([HM.api('/follows'), HM.api('/stock-alerts')]);
+      const chipTeam = (tm) => html`<div class="panel-2 p-3 flex items-center gap-3">
+        <span class="team-dot !w-5 !h-5" style="background:${HM.safeColor(tm.colors.primary)};border-color:${HM.safeColor(tm.colors.secondary)}"></span>
+        <a href="#/team/${tm.slug}" class="font-semibold flex-1 hover:text-accent">${tm.city} ${tm.name}</a>
+        <button class="icon-btn" data-unfollow="team" data-id="${tm.id}" aria-label="${t('Отписаться')}"><i class="fa-solid fa-xmark"></i></button></div>`;
+      const chipPlayer = (p) => html`<div class="panel-2 p-3 flex items-center gap-3">
+        <span class="w-8 text-center font-black text-accent">${p.number}</span>
+        <a href="#/player/${p.slug}" class="font-semibold flex-1 hover:text-accent">${p.name}</a>
+        <button class="icon-btn" data-unfollow="player" data-id="${p.id}" aria-label="${t('Отписаться')}"><i class="fa-solid fa-xmark"></i></button></div>`;
+      box.innerHTML = html`<p class="text-sm text-muted mb-4">${t('Товары команд и игроков, за которыми вы следите, появляются на главной в разделе «Для вас».')}</p>
+        <h3 class="font-bold mb-2">${t('Команды')}</h3>
+        <div class="grid sm:grid-cols-2 gap-2 mb-6">${follows.teams.length ? raw(follows.teams.map(chipTeam).join('')) : raw(html`<div class="text-sm text-muted">${t('Пока ни одной. Нажмите «Следить» на странице команды.')}</div>`)}</div>
+        <h3 class="font-bold mb-2">${t('Игроки')}</h3>
+        <div class="grid sm:grid-cols-2 gap-2 mb-6">${follows.players.length ? raw(follows.players.map(chipPlayer).join('')) : raw(html`<div class="text-sm text-muted">${t('Пока ни одного. Нажмите «Следить» на странице игрока.')}</div>`)}</div>
+        <h3 class="font-bold mb-2">${t('Жду поступления')}</h3>
+        <div class="space-y-2">${alerts.items.length ? raw(alerts.items.map((a) => html`<div class="panel-2 p-3 flex items-center gap-3">
+            <i class="fa-regular fa-bell text-accent"></i>
+            <a href="#/product/${a.productId}" class="flex-1 min-w-0 truncate hover:text-accent">${a.title}</a>
+            <span class="chip chip-muted">${HM.label.size(a.size, a.category)}</span>
+            <button class="icon-btn" data-alert-del="${a.id}" aria-label="${t('Удалить')}"><i class="fa-solid fa-xmark"></i></button></div>`).join(''))
+          : raw(html`<div class="text-sm text-muted">${t('Нет подписок на размеры. Выберите закончившийся размер на карточке товара и нажмите «Сообщить о поступлении».')}</div>`)}</div>`;
+      box.addEventListener('click', async (e) => {
+        const un = e.target.closest('[data-unfollow]');
+        const del = e.target.closest('[data-alert-del]');
+        try {
+          if (un) {
+            await setFollow(un.dataset.unfollow, un.dataset.id, false);
+            un.closest('.panel-2').remove();
+          } else if (del) {
+            await HM.api('/stock-alerts/' + del.dataset.alertDel, { method: 'DELETE' });
+            del.closest('.panel-2').remove();
+          }
+        } catch (err) {
+          HM.ui.apiError(err);
+        }
+      });
+    },
+  });
+
+  // ---------- Подписка на команду / игрока ----------
+  async function setFollow(type, id, follow) {
+    const res = await HM.api('/follows', { method: 'PUT', body: { type, id, follow } });
+    HM.state.user = res.user;
+    return res.user;
+  }
+
+  // Кнопка «Следить» на страницах команды и игрока
+  profile.toggleFollow = async (btn) => {
+    const type = btn.dataset.followTeam ? 'team' : 'player';
+    const id = btn.dataset.followTeam || btn.dataset.followPlayer;
+    const list = type === 'team' ? HM.state.user.favoriteTeams : HM.state.user.favoritePlayers;
+    const following = list.map(String).includes(String(id));
+    await HM.ui.withLoading(btn, async () => {
+      try {
+        await setFollow(type, id, !following);
+        const now = !following;
+        btn.classList.toggle('btn-primary', !now);
+        btn.classList.toggle('btn-secondary', now);
+        btn.innerHTML = html`<i class="fa-${now ? 'solid' : 'regular'} fa-star"></i> ${now ? t('Вы следите') : type === 'team' ? t('Следить за командой') : t('Следить за игроком')}`;
+        HM.ui.success(now ? t('Подписка оформлена: товары появятся в разделе «Для вас»') : t('Подписка отменена'));
+      } catch (err) {
+        HM.ui.apiError(err);
+      }
+    });
+  };
+
+  // ---------- Избранные товары ----------
+  async function loadFavoriteIds() {
+    HM.state.favorites = new Set();
+    if (!HM.isLoggedIn()) return;
+    try {
+      const { ids } = await HM.api('/favorites/ids');
+      HM.state.favorites = new Set(ids.map(String));
+      // Обновляем сердечки на уже отрисованных карточках
+      HM.qsa('[data-fav]').forEach(paintFav);
+    } catch {
+      /* не критично */
+    }
+  }
+
+  function paintFav(btn) {
+    const on = HM.state.favorites.has(btn.dataset.fav);
+    btn.classList.toggle('active', on);
+    if (!btn.classList.contains('fav-btn')) btn.classList.toggle('text-err', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.innerHTML = `<i class="fa-${on ? 'solid' : 'regular'} fa-heart"></i>`;
+  }
+
+  // Один обработчик на весь документ: сердечко на любой карточке
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-fav]');
+    if (!btn) return;
+    e.preventDefault();
+    if (!HM.auth.require()) return;
+    const id = btn.dataset.fav;
+    const on = HM.state.favorites.has(id);
+    try {
+      await HM.api('/favorites/' + id, { method: on ? 'DELETE' : 'POST' });
+      if (on) HM.state.favorites.delete(id);
+      else HM.state.favorites.add(id);
+      HM.qsa(`[data-fav="${CSS.escape(id)}"]`).forEach(paintFav);
+      HM.ui.toast(on ? t('Удалено из избранного') : t('Добавлено в избранное'), on ? 'info' : 'success', 2500);
+      // На странице избранного убираем карточку сразу
+      if (on && HM.router.current.path === '/favorites') {
+        const card = btn.closest('[data-product]');
+        if (card) card.remove();
+      }
+    } catch (err) {
+      HM.ui.apiError(err);
+    }
+  });
+
+  HM.on('auth:changed', loadFavoriteIds);
+
+  async function renderFavorites(app, params, query, id) {
+    app.innerHTML = `<h1 class="h-display text-3xl mb-6">${HM.esc(t('Избранное'))}</h1><div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">${HM.ui.skeletonCards(4)}</div>`;
+    const data = await HM.api('/favorites');
+    if (!HM.router.isActive(id)) return;
+    app.innerHTML = html`<h1 class="h-display text-3xl mb-6">${t('Избранное')}</h1>${raw(
+      data.items.length
+        ? HM.ui.productGrid(data.items)
+        : HM.ui.empty('fa-heart', t('В избранном пока пусто'), t('Нажмите на сердечко на карточке товара, чтобы сохранить его здесь.'), `<a href="#/catalog" class="btn btn-primary">${HM.esc(t('В каталог'))}</a>`)
+    )}`;
+  }
+  HM.router.add('/favorites', renderFavorites, { auth: true });
+
   // ---------- Вкладка «Безопасность»: смена пароля ----------
   profile.addTab({
     key: 'security',

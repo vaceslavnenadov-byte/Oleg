@@ -12,4 +12,6 @@ module.exports = {
   Counter: require('./Counter'),
   Transaction: require('./Transaction'),
   PromoCode: require('./PromoCode'),
+  Favorite: require('./Favorite'),
+  StockAlert: require('./StockAlert'),
 };
